@@ -1,0 +1,23 @@
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+
+# Env and secrets
+.env 
+.env.*
+!.env.example
+
+# Frontend
+node_modules/
+.next/
+out/
+
+# IDE
+vscode/
+.idea/
+
+# data
+reports/
+uploads/
