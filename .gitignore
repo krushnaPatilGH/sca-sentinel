@@ -7,7 +7,6 @@ __pycache__/
 # Env and secrets
 .env 
 .env.*
-.env.example
 
 # Frontend
 node_modules/
@@ -15,7 +14,7 @@ node_modules/
 out/
 
 # IDE
-vscode/
+.vscode/
 .idea/
 
 # data
