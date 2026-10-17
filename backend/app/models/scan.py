@@ -37,6 +37,6 @@ class Scan(Base):
         nullable=False
     )
 
-    project: Mapped["Project"] = relationship(
+    project: Mapped["Project"] = relationship( # type: ignore
         back_populates="scans",
     )

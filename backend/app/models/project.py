@@ -21,7 +21,7 @@ class Project(Base):
         nullable=False
     )
 
-    scans: Mapped[list["Scan"]] = relationship(
+    scans: Mapped[list["Scan"]] = relationship( # type: ignore
         back_populates="project",
         cascade="all, delete-orphan"
     )

@@ -1,15 +1,5 @@
 from fastapi import FastAPI 
-from contextlib import asynccontextmanager
-
-from app.core.config import settings
-from app.db.base import Base
-from app.db.session import engine
-from app import models
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    Base.metadata.create_all(bind=engine)
-    yield
+from app.api.v1.router import api_router
 
 app = FastAPI(
     title="SCA Sentinel",
@@ -30,3 +20,5 @@ def versioned_health_check():
         "status" : "ok",
         "api_version" : "v1",
     }
+
+app.include_router(api_router)
