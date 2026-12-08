@@ -1,165 +1,64 @@
 # SCA Sentinel
 
-**SCA Sentinel** is a Software Composition Analysis (SCA) project focused on identifying third-party dependencies in software projects and building a foundation for vulnerability detection.
+SCA Sentinel turns software repositories into dependency inventories, prioritized security findings, impact graphs, and remediation reports. The dashboard accepts public GitHub repositories, ZIP archives, and local repository folders.
 
-The project is being developed incrementally, starting with the backend API, database models, and dependency-ingestion pipeline.
+## Docker Compose
 
-## Current Status
+From the repository root, use a URL-safe development password for PostgreSQL.
 
-### Sprint 0 — Backend Foundation
-
-- FastAPI application with health endpoints.
-- Project creation, listing, and retrieval.
-- Scan creation, retrieval, and status management.
-- SQLAlchemy models backed by PostgreSQL.
-- Alembic database migrations.
-- Automated API tests using pytest and an isolated SQLite test database.
-
-### Planned Work
-
-- Parse dependency manifests such as Python `requirements.txt` and npm package manifests.
-- Normalize package names, versions, and ecosystems.
-- Persist discovered dependencies against projects and scans.
-- Match dependencies against vulnerability data.
-- Store findings and produce scan reports.
-
-**Note:** Scan endpoints currently manage scan records and their status. The dependency-analysis engine is not yet implemented.
-
-## Technology Stack
-
-- **Language:** Python
-- **API:** FastAPI
-- **Validation:** Pydantic
-- **ORM:** SQLAlchemy
-- **Database:** PostgreSQL
-- **Migrations:** Alembic
-- **Testing:** pytest
-- **Containers:** Docker Compose
-
-## Prerequisites
-
-- Git
-- Docker Engine and Docker Compose
-- Python 3.12 or compatible Python version for local development
-
-## Getting Started
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/krushnaPatilGH/sca-sentinel.git
-cd sca-sentinel
-```
-
-### 2. Configure environment variables
-
-Create a root-level `.env` file:
-
-```bash
-cp .env.example .env
-```
-
-Set `POSTGRES_PASSWORD` in `.env` to a strong development password. Do not commit `.env` or real credentials.
-
-Docker Compose supplies `DATABASE_URL` to the API container using this password.
-
-### 3. Start the application
-
-```bash
+```powershell
+$env:POSTGRES_PASSWORD = "replace-with-a-local-development-password"
 docker compose up --build -d
 ```
 
-Check the running services:
+Open http://localhost:3000. Create an account, create a project, then choose **Scan repository**. FastAPI serves API documentation at http://localhost:8000/docs. Compose starts PostgreSQL, applies Alembic migrations, and runs the analysis worker separately from the API.
 
-```bash
-docker compose ps
-docker compose logs --tail=100 api
+## Local development without Docker
+
+Requires Python 3.12 and Node.js 20.9 or newer. From the repository root:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r backend/requirements-dev.txt
+$env:DATABASE_URL = "sqlite:///./sentinel-local.db"
+$env:REQUIRE_AUTH = "true"
+$env:EMBEDDED_WORKER = "true"
+.venv\Scripts\python.exe -m alembic upgrade head
+.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend
 ```
 
-The API should be available at:
+In another terminal:
 
-- **Swagger UI:** http://localhost:8000/docs
-- **OpenAPI schema:** http://localhost:8000/openapi.json
-- **Health check:** http://localhost:8000/health
-- **Versioned health check:** http://localhost:8000/api/v1/health
-
-### 4. Database migrations
-
-Apply pending migrations to the configured database:
-
-```bash
-docker compose run --rm \
-  -v "$PWD:/workspace" \
-  -w /workspace \
-  api \
-  python -m alembic -c /workspace/alembic.ini upgrade head
+```powershell
+cd frontend
+npm ci
+npm run dev
 ```
 
-For a fresh database, this creates the schema from the migration history. For an existing database, verify its schema and current Alembic revision before applying migrations.
+Open http://localhost:3000. For a separate local worker, set `EMBEDDED_WORKER=false` in the API terminal and run `python -m app.services.worker` from `backend` with the same absolute database URL.
 
-## API Endpoints
+## Scan coverage
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| GET | `/health` | Application health check |
-| GET | `/api/v1/health` | Versioned API health check |
-| POST | `/api/v1/projects` | Create a project |
-| GET | `/api/v1/projects` | List projects |
-| GET | `/api/v1/projects/{project_id}` | Retrieve a project |
-| POST | `/api/v1/projects/{project_id}/scans` | Create a scan record |
-| GET | `/api/v1/projects/{project_id}/scans` | List a project's scans |
-| GET | `/api/v1/scans/{scan_id}` | Retrieve a scan |
-| PATCH | `/api/v1/scans/{scan_id}/status` | Update scan status |
+- **Repository ingestion** reads bounded ZIP data in memory. GitHub scans use the default branch of a public repository. Local folders are packaged in the browser. Uploaded archives are removed from the queue after processing.
+- **Dependencies** come from `package.json`, npm lockfiles v2/v3, Python `requirements.txt`, and PEP 621 or Poetry dependencies in `pyproject.toml`. npm lockfiles provide transitive links. Python manifests and npm ranges can list unresolved dependencies.
+- **Vulnerabilities** use OSV for exact versions. Reports include available CVSS scores, affected ranges, and published fixed versions. Coverage shows when advisory matching or enrichment is unavailable.
+- **Static checks** flag likely credentials, lookalike package names, lifecycle script indicators, suspicious lockfile downloads, deprecation and release-age signals from a bounded sample of direct dependencies, Docker configuration risks, and GitHub Actions risks. Detected credential values are omitted from findings.
+- **Risk and impact** use weighted severity, exploitability, reachability, exposure, and confidence. The graph connects the project, known dependency links, affected files, and potential impact. Static indicators call for review.
+- **Reports** are available in the dashboard and as PDF, JSON, and Markdown downloads.
 
-## Local Development and Tests
+Analysis does not execute package installers, Dockerfiles, workflows, or project code. The app is configured for local development. An HTTPS deployment should use secure session cookies and restrict API and database access.
 
-Create and activate a virtual environment from the backend directory:
+## Verification
 
-```bash
-cd backend
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements-dev.txt
+```powershell
+$env:DATABASE_URL = "sqlite://"
+$env:REQUIRE_AUTH = "false"
+$env:EMBEDDED_WORKER = "false"
+Push-Location backend
+..\.venv\Scripts\python.exe -m pytest -q
+Pop-Location
+cd frontend
+npm run build
 ```
 
-Run the tests with a placeholder SQLite URL. The test fixture creates its own isolated in-memory database, so this command does not require a running PostgreSQL instance:
-
-```bash
-DATABASE_URL=sqlite:///./test-placeholder.db python -m pytest -v
-```
-
-The test configuration overrides the application's database dependency. Keep tests isolated from production data.
-
-## Project Structure
-
-```text
-sca-sentinel/
-├── backend/
-│   ├── app/
-│   │   ├── api/v1/          # Versioned API endpoints
-│   │   ├── core/            # Application configuration
-│   │   ├── db/              # Database setup and session
-│   │   ├── models/          # SQLAlchemy models
-│   │   ├── schemas/         # Pydantic schemas
-│   │   ├── scanner/         # Future scanning components
-│   │   ├── services/        # Application services
-│   │   └── main.py          # FastAPI application
-│   ├── migrations/          # Alembic migrations
-│   ├── tests/               # Automated tests
-│   ├── requirements.txt
-│   └── requirements-dev.txt
-├── compose.yaml
-├── alembic.ini
-├── .env.example
-└── README.md
-```
-
-## Security Notes
-
-- Never commit `.env` files, credentials, or private tokens.
-- Only scan repositories and software you own or have permission to assess.
-- The current API is a development foundation; authentication, authorization, and production hardening remain future work.
-
-## Development Workflow
-
-Work on feature branches, run tests before committing, and merge completed milestones into `main` through pull requests.
+The original project, scan-record, health, and status APIs remain available. With authentication enabled, account access is limited to owned projects and scans. The repository pipeline adds `POST /api/v1/projects/{id}/analyses`, `GET /api/v1/scans/{id}/analysis`, and `GET /api/v1/scans/{id}/report/{format}`.

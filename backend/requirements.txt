@@ -5,3 +5,7 @@ pydantic-settings==2.16.0
 python-dotenv==1.2.4
 SQLAlchemy==2.1.4
 uvicorn==0.54.0
+packaging>=24
+PyYAML>=6.0.2
+cvss>=3.6
+reportlab>=4.4

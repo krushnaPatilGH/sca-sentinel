@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, String, func
+from sqlalchemy import DateTime, ForeignKey, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -21,8 +21,11 @@ class Project(Base):
         nullable=False
     )
 
+    owner_id: Mapped[int | None] = mapped_column(
+        ForeignKey('users.id', ondelete='CASCADE'), nullable=True, index=True
+    )
+
     scans: Mapped[list["Scan"]] = relationship( # type: ignore
         back_populates="project",
         cascade="all, delete-orphan"
     )
-    

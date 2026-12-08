@@ -6,6 +6,7 @@ from app.models.project import Project
 from app.models.scan import Scan
 from app.schemas.project import ProjectCreate, ProjectRead
 from app.schemas.scan import ScanRead
+from app.services import access
 
 router = APIRouter(prefix="/projects", tags=["Projects"])
 
@@ -19,7 +20,10 @@ def create_project(
     payload: ProjectCreate,
     db: Session = Depends(get_db),
 ):
+    access.project_query(db)
+    user = db.info.get('user')
     project = Project(
+        owner_id=user.id if user else None,
         name=payload.name.strip(),
         repository=payload.repository,
     )
@@ -38,7 +42,7 @@ def create_project(
 
 @router.get("", response_model=list[ProjectRead])
 def list_projects(db: Session = Depends(get_db)):
-    return db.query(Project).order_by(Project.id.desc()).all()
+    return db.scalars(access.project_query(db).order_by(Project.id.desc())).all()
 
 
 @router.get("/{project_id}", response_model=ProjectRead)
@@ -46,13 +50,7 @@ def get_project(
     project_id: int,
     db: Session = Depends(get_db),
 ):
-    project = db.get(Project, project_id)
-
-    if project is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Project not found.",
-        )
+    project = access.get_project(db, project_id)
 
     return project
 
@@ -66,13 +64,7 @@ def create_scan(
     project_id: int,
     db: Session = Depends(get_db),
 ):
-    project = db.get(Project, project_id)
-
-    if project is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Project not found.",
-        )
+    project = access.get_project(db, project_id)
 
     scan = Scan(project_id=project.id, status="pending")
     db.add(scan)
@@ -86,13 +78,7 @@ def list_project_scans(
     project_id: int,
     db: Session = Depends(get_db),
 ):
-    project = db.get(Project, project_id)
-
-    if project is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Project not found.",
-        )
+    project = access.get_project(db, project_id)
 
     return (
         db.query(Scan)

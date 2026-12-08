@@ -4,7 +4,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.models.scan import Scan
+from app.models.analysis import Analysis
+from app.services import access
 from app.schemas.scan import ScanRead, ScanStatus, ScanStatusUpdate
 
 router = APIRouter(prefix="/scans", tags=["Scans"])
@@ -28,13 +29,7 @@ def get_scan(
     scan_id: int,
     db: Session = Depends(get_db),
 ):
-    scan = db.get(Scan, scan_id)
-
-    if scan is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Scan not found.",
-        )
+    scan = access.get_scan(db, scan_id)
 
     return scan
 
@@ -45,13 +40,10 @@ def update_scan_status(
     payload: ScanStatusUpdate,
     db: Session = Depends(get_db),
 ):
-    scan = db.get(Scan, scan_id)
+    scan = access.get_scan(db, scan_id)
 
-    if scan is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Scan not found.",
-        )
+    if db.get(Analysis, scan_id) is not None:
+        raise HTTPException(409, 'Repository analysis status is managed by the worker.')
 
     new_status = payload.status.value
     current_status = scan.status
