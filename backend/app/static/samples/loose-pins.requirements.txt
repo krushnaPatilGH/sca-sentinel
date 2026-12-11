@@ -1,0 +1,5 @@
+# Every line is a range, so nothing can be checked exactly
+django>=4
+requests~=2.31
+numpy
+pandas<3

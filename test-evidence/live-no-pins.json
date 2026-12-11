@@ -1,0 +1,21 @@
+{
+  "status": 200,
+  "report_version": "1.0",
+  "generated_at": "2026-12-10T08:21:44.956207+00:00",
+  "summary": {
+    "dependencies": 0,
+    "affected": 0,
+    "vulnerabilities": 0,
+    "unique_advisories": 0,
+    "skipped": 1,
+    "coverage": "none"
+  },
+  "warnings": [
+    "1 entries skipped: only supported exact versions are checked. Ranges, markers, includes and unsupported syntax are not resolved.",
+    "No exact dependency versions were checked. This is not a clean scan."
+  ],
+  "manifests": [
+    "requirements.txt"
+  ],
+  "dependencies": []
+}

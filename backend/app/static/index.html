@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SCA Sentinel · Dependency inspection</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans+Condensed:wght@500;700&family=IBM+Plex+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #f1ede3; --sheet: #faf8f2; --ink: #1d1c1a; --soft: #6b665c; --rule: #1d1c1a; --hair: #d6d0c2;
+      --red: #c22f1b; --green: #2f6b3a; --amber: #9a6a00; --hi: #ffe873;
+      --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+      --cond: "IBM Plex Sans Condensed", "Arial Narrow", sans-serif;
+      --serif: "IBM Plex Serif", Georgia, serif;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--paper); color: var(--ink); font: 15px/1.55 var(--mono); }
+    body { margin: 0; min-height: 100vh;
+      background-image: linear-gradient(var(--hair) 1px, transparent 1px); background-size: 100% 28px; background-position: 0 -1px; }
+    a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    a:hover { background: var(--hi); }
+    :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 28px; }
+
+    /* masthead */
+    .mast { border-bottom: 3px double var(--rule); background: var(--paper); }
+    .mast .wrap { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding-top: 18px; padding-bottom: 14px; flex-wrap: wrap; }
+    .brand { font: 700 22px/1 var(--cond); letter-spacing: .04em; text-transform: uppercase; }
+    .brand span { color: var(--red); }
+    .meta { font-size: 12px; color: var(--soft); letter-spacing: .06em; text-transform: uppercase; }
+
+    /* intro */
+    .intro { display: grid; grid-template-columns: 1.4fr 1fr; gap: 48px; padding: 52px 0 36px; align-items: end; }
+    h1 { font: 700 clamp(40px, 6.4vw, 78px)/.92 var(--cond); letter-spacing: -.01em; text-transform: uppercase; margin: 0; }
+    h1 em { font: italic 400 .62em/1 var(--serif); text-transform: none; letter-spacing: 0; display: block; margin-top: 10px; color: var(--soft); }
+    .intro p { margin: 0; font: 17px/1.6 var(--serif); }
+    .intro p b { font-family: var(--mono); font-size: 14px; background: var(--hi); padding: 0 3px; font-weight: 500; }
+
+    /* form sheet */
+    .sheet { background: var(--sheet); border: 1.5px solid var(--rule); box-shadow: 6px 6px 0 var(--ink); }
+    .sheet-head { display: flex; justify-content: space-between; border-bottom: 1.5px solid var(--rule); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+    .sheet-head > * { padding: 9px 16px; }
+    .sheet-head > * + * { border-left: 1.5px solid var(--rule); }
+    .sheet-head .grow { flex: 1; }
+    .intake { display: grid; grid-template-columns: 1fr 300px; }
+    .tray { position: relative; display: grid; place-content: center; text-align: center; gap: 8px; min-height: 230px; margin: 18px; padding: 24px;
+      border: 2px dashed var(--soft); cursor: pointer; transition: background .15s, border-color .15s; }
+    .tray:hover, .tray.over { background: #fff; border-color: var(--ink); }
+    .tray:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
+    .tray input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+    .tray .big { font: 700 26px/1.1 var(--cond); text-transform: uppercase; }
+    .tray .small { font-size: 12px; color: var(--soft); max-width: 46ch; margin: 0 auto; }
+    .tray .picked { font-size: 13px; min-height: 1.5em; }
+    .tray .picked b { background: var(--hi); font-weight: 500; padding: 0 4px; }
+    .side { border-left: 1.5px solid var(--rule); padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; font-size: 12.5px; }
+    .side dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; }
+    .side dt { color: var(--soft); } .side dd { margin: 0; }
+    .side .fine { color: var(--soft); margin: 0; }
+    button { font: 700 14px/1 var(--mono); text-transform: uppercase; letter-spacing: .08em; cursor: pointer; border: 1.5px solid var(--ink); background: var(--ink); color: var(--sheet); padding: 14px 18px; }
+    button:hover:not(:disabled) { background: var(--red); border-color: var(--red); }
+    button:disabled { opacity: .5; cursor: progress; }
+    button.ghost { background: transparent; color: var(--ink); padding: 10px 14px; font-size: 12px; }
+    button.ghost:hover { background: var(--ink); color: var(--sheet); border-color: var(--ink); }
+    #scanButton { margin-top: auto; width: 100%; }
+    #status { min-height: 1.5em; padding: 10px 18px; border-top: 1.5px solid var(--rule); font-size: 13px; }
+    #status:empty { display: none; }
+    #status.error { background: var(--red); color: #fff; }
+    #status.success { background: var(--ink); color: var(--sheet); }
+    #status.busy::after { content: "▌"; animation: blink 1s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* specimen drawer */
+    .section-title { display: flex; align-items: baseline; gap: 14px; margin: 64px 0 18px; }
+    .section-title h2 { font: 700 15px/1 var(--mono); text-transform: uppercase; letter-spacing: .12em; margin: 0; white-space: nowrap; }
+    .section-title::after { content: ""; flex: 1; border-top: 1.5px solid var(--rule); }
+    .section-title { flex-wrap: wrap; }
+    .section-title small { color: var(--soft); font-size: 12px; }
+    .specimens { display: grid; grid-template-columns: repeat(5, 1fr); border: 1.5px solid var(--rule); background: var(--sheet); }
+    .spec { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 16px; cursor: pointer; min-height: 190px; position: relative; }
+    .spec + .spec { border-left: 1.5px solid var(--rule); }
+    .spec:hover { background: #fff; }
+    .spec:focus-visible { outline: 3px solid var(--ink); outline-offset: -5px; }
+    .spec .no { font-size: 11px; color: var(--soft); letter-spacing: .1em; }
+    .spec .name { font: 700 19px/1.05 var(--cond); text-transform: uppercase; }
+    .spec .desc { font: 14px/1.45 var(--serif); color: #3b3832; flex: 1; }
+    .spec .file { font-size: 11px; color: var(--soft); overflow-wrap: anywhere; }
+    .spec .expect { align-self: flex-start; font-size: 10.5px; text-transform: uppercase; letter-spacing: .1em; padding: 2px 6px; border: 1.5px solid currentColor; }
+    .expect.red { color: var(--red); } .expect.green { color: var(--green); } .expect.amber { color: var(--amber); }
+    .spec.active { background: var(--hi); }
+    .spec.active .no::after { content: "  ← loaded"; color: var(--ink); }
+    .peek { display: none; margin: 0; border: 1.5px solid var(--rule); border-top: 0; background: var(--ink); color: #e9e4d6; font-size: 12.5px; padding: 16px 18px; max-height: 260px; overflow: auto; white-space: pre; }
+    .peek.show { display: block; }
+
+    /* results */
+    #results { display: none; }
+    .verdict { display: grid; grid-template-columns: 1fr auto; gap: 30px; align-items: center; border: 1.5px solid var(--rule); background: var(--sheet); padding: 26px 28px; box-shadow: 6px 6px 0 var(--ink); }
+    .verdict h3 { margin: 0 0 6px; font: 700 clamp(26px, 3.4vw, 40px)/1 var(--cond); text-transform: uppercase; }
+    .verdict p { margin: 0; font: 16px/1.55 var(--serif); max-width: 62ch; }
+    .stamp { font: 700 30px/1 var(--cond); letter-spacing: .08em; text-transform: uppercase; padding: 10px 18px; border: 4px solid currentColor; outline: 1.5px solid currentColor; outline-offset: 3px;
+      transform: rotate(-7deg); color: var(--green); mix-blend-mode: multiply; animation: thud .35s cubic-bezier(.2,1.6,.4,1) both; }
+    .stamp.red { color: var(--red); } .stamp.amber { color: var(--amber); }
+    @keyframes thud { from { transform: rotate(-7deg) scale(1.9); opacity: 0; } }
+    .tally { display: grid; grid-template-columns: repeat(5, 1fr); margin-top: 26px; border: 1.5px solid var(--rule); background: var(--sheet); }
+    .tally div { padding: 14px 16px 12px; }
+    .tally div + div { border-left: 1.5px solid var(--rule); }
+    .tally b { display: block; font: 700 38px/1 var(--cond); }
+    .tally span { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--soft); }
+    .tally .hot b { color: var(--red); }
+    .notes { margin: 16px 0 0; font-size: 12.5px; color: var(--soft); display: grid; gap: 4px; }
+    #warnings:empty { display: none; }
+    #warnings { color: var(--red); border-left: 4px solid var(--red); padding-left: 10px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin: 34px 0 12px; }
+    .toolbar label { display: grid; gap: 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--soft); }
+    .toolbar input, .toolbar select { font: 14px var(--mono); color: var(--ink); background: var(--sheet); border: 1.5px solid var(--rule); border-radius: 0; padding: 9px 10px; min-width: 220px; }
+    .toolbar .push { margin-left: auto; display: flex; gap: 8px; }
+    #visibleCount { font-size: 12px; color: var(--soft); margin: 0 0 8px; }
+    .table-wrap { overflow-x: auto; border: 1.5px solid var(--rule); background: var(--sheet); }
+    table { width: 100%; border-collapse: collapse; min-width: 720px; counter-reset: row; font-size: 13.5px; }
+    th { text-align: left; font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .1em; padding: 10px 14px; border-bottom: 1.5px solid var(--rule); background: var(--paper); }
+    td { padding: 11px 14px; border-bottom: 1px dashed var(--hair); vertical-align: top; }
+    tbody tr { counter-increment: row; }
+    tbody tr td:first-child::before { content: counter(row, decimal-leading-zero) "  "; color: var(--soft); font-size: 11px; }
+    tbody tr.hit { background: repeating-linear-gradient(135deg, transparent 0 9px, #c22f1b0d 9px 18px); }
+    tbody tr.hit td:first-child { box-shadow: inset 4px 0 0 var(--red); font-weight: 700; }
+    tr:last-child td { border-bottom: 0; }
+    td.src { color: var(--soft); font-size: 12px; overflow-wrap: anywhere; }
+    .badge { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--green); }
+    .badge.bad { color: var(--red); font-weight: 700; }
+    .ids { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; font-size: 12px; }
+    .ids a { white-space: nowrap; }
+    #manifests { font-size: 12px; color: var(--soft); overflow-wrap: anywhere; margin: 0 0 8px; }
+
+    footer { margin-top: 80px; border-top: 3px double var(--rule); padding: 18px 0 40px; font-size: 12px; color: var(--soft); }
+    footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+    @media (max-width: 900px) {
+      .intro { grid-template-columns: 1fr; gap: 20px; padding-top: 36px; }
+      .intake { grid-template-columns: 1fr; } .side { border-left: 0; border-top: 1.5px solid var(--rule); }
+      .specimens { grid-template-columns: 1fr 1fr; } .spec + .spec { border-left: 0; }
+      .spec { border-bottom: 1.5px solid var(--rule); min-height: 0; } .spec:nth-child(even) { border-left: 1.5px solid var(--rule); }
+      .tally { grid-template-columns: repeat(3, 1fr); } .tally div:nth-child(4) { border-left: 0; } .tally div:nth-child(n+4) { border-top: 1.5px solid var(--rule); }
+      .verdict { grid-template-columns: 1fr; } .stamp { justify-self: start; }
+      .toolbar .push { margin-left: 0; }
+    }
+    @media (max-width: 560px) {
+      .wrap { padding: 0 16px; } .specimens { grid-template-columns: 1fr; } .spec:nth-child(even) { border-left: 0; }
+      .sheet-head .hide-sm { display: none; } .tally { grid-template-columns: 1fr 1fr; }
+      .tally div:nth-child(n) { border-left: 0; border-top: 1.5px solid var(--rule); } .tally div:nth-child(-n+2) { border-top: 0; } .tally div:nth-child(even) { border-left: 1.5px solid var(--rule); }
+    }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <header class="mast">
+    <div class="wrap">
+      <div class="brand">SCA<span>/</span>Sentinel</div>
+      <div class="meta">Software composition analysis · advisories via osv.dev</div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="intro">
+      <h1>Declare your dependencies.<em>We'll check them for known vulnerabilities.</em></h1>
+      <p>Hand over a project ZIP or a single manifest. Every package with an exact version is looked up in the public OSV advisory database. Ranges like <b>&gt;=4</b> can't be checked and are reported, not quietly passed.</p>
+    </section>
+
+    <section class="sheet" aria-labelledby="formTitle">
+      <div class="sheet-head"><span id="formTitle">Form SCA-1 · Intake</span><span class="grow hide-sm"></span><span class="hide-sm">Not stored · single request</span></div>
+      <form id="scanForm">
+        <div class="intake">
+          <label class="tray" id="tray">
+            <input id="file" name="file" type="file" accept=".zip,.txt,.json" required aria-describedby="trayHelp">
+            <span class="big">Drop a project here</span>
+            <span class="small" id="trayHelp">or click to choose a .zip, requirements.txt, package.json or package-lock.json · up to 20 MB</span>
+            <span class="picked" id="picked">no file loaded</span>
+          </label>
+          <div class="side">
+            <dl>
+              <dt>PyPI</dt><dd>requirements.txt, <code>pkg==1.2.3</code> pins</dd>
+              <dt>npm</dt><dd>package-lock.json, or exact versions in package.json</dd>
+              <dt>ZIP</dt><dd>all manifests found, node_modules ignored</dd>
+            </dl>
+            <p class="fine">For npm, include the lockfile. It also covers transitive packages.</p>
+            <button id="scanButton" type="submit">Run inspection →</button>
+          </div>
+        </div>
+      </form>
+      <div id="status" role="status" aria-live="polite"></div>
+    </section>
+
+    <div class="section-title"><h2>Specimen drawer</h2><small>Built-in test projects. Click one to load and inspect it.</small></div>
+    <div class="specimens" id="specimens"></div>
+    <pre class="peek" id="peek" aria-label="Sample file contents"></pre>
+
+    <section id="results" aria-labelledby="verdictTitle">
+      <div class="section-title"><h2>Inspection report</h2><small id="reportTime"></small></div>
+      <div class="verdict">
+        <div><h3 id="verdictTitle"></h3><p id="verdictText"></p></div>
+        <div class="stamp" id="stamp" aria-hidden="true"></div>
+      </div>
+      <div class="tally">
+        <div><b id="count">0</b><span>Checked</span></div>
+        <div id="affectedBox"><b id="affected">0</b><span>Affected</span></div>
+        <div id="vulnsBox"><b id="vulns">0</b><span>Advisory hits</span></div>
+        <div><b id="unique">0</b><span>Unique advisories</span></div>
+        <div><b id="skipped">0</b><span>Skipped entries</span></div>
+      </div>
+      <div class="notes">
+        <p id="warnings"></p>
+        <p id="coverage" role="status"></p>
+        <p>Coverage only describes supported entries in the analysed manifests. "No known matches" is not a guarantee of safety.</p>
+      </div>
+
+      <div class="toolbar">
+        <label>Search<input id="search" type="search" placeholder="package or source"></label>
+        <label>Show<select id="filter"><option value="all">All packages</option><option value="affected">Affected packages</option><option value="clear">No known matches</option></select></label>
+        <div class="push"><button class="ghost" id="jsonExport" type="button">↓ JSON</button><button class="ghost" id="csvExport" type="button">↓ CSV</button></div>
+      </div>
+      <p id="manifests"></p>
+      <p id="visibleCount" aria-live="polite"></p>
+      <div class="table-wrap"><table><thead><tr><th>Package</th><th>Version</th><th>Ecosystem</th><th>Source</th><th>Finding</th></tr></thead><tbody id="rows"></tbody></table></div>
+    </section>
+  </main>
+
+  <footer><div class="wrap"><span>SCA Sentinel · final-year project</span><span>Advisory data: <a href="https://osv.dev" target="_blank" rel="noopener noreferrer">osv.dev</a></span></div></footer>
+  <script src="/static/scan.js" defer></script>
+</body>
+</html>

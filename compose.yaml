@@ -3,7 +3,8 @@ services:
     build:
       context: ./backend
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
+    restart: unless-stopped
     environment:
       DATABASE_URL: postgresql+psycopg://scasentinel:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/scasentinel
     depends_on:
@@ -11,6 +12,7 @@ services:
         condition: service_healthy
   db:
     image: postgres:17
+    restart: unless-stopped
     environment:
       POSTGRES_DB: scasentinel
       POSTGRES_USER: scasentinel

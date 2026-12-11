@@ -5,7 +5,7 @@ __pycache__/
 *.py[cod]
 
 # Env and secrets
-.env 
+.env
 .env.*
 
 # Frontend
@@ -20,3 +20,4 @@ out/
 # data
 reports/
 uploads/
+.test-tools/

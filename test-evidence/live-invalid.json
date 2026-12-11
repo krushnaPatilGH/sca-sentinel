@@ -1,0 +1,4 @@
+{
+  "status": 400,
+  "detail": "Expected a JSON object in package.json"
+}

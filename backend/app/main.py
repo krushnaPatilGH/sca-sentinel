@@ -1,4 +1,8 @@
-from fastapi import FastAPI 
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from app.api.v1.router import api_router
 
 app = FastAPI(
@@ -22,3 +26,8 @@ def versioned_health_check():
     }
 
 app.include_router(api_router)
+app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
+
+@app.get("/", include_in_schema=False)
+def home():
+    return FileResponse(Path(__file__).parent / "static" / "index.html")

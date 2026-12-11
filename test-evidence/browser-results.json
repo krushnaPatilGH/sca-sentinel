@@ -1,0 +1,18 @@
+{
+  "passed": 11,
+  "failed": 0,
+  "mode": "Controlled API responses; real Chrome browser",
+  "checks": [
+    "Results render with warnings and package sources",
+    "Uploaded HTML is displayed as text",
+    "Both result filters work",
+    "Search handles no matches",
+    "Package search works",
+    "JSON download includes full report despite active filter",
+    "CSV download includes full report despite active filter",
+    "Mobile layout has no page overflow",
+    "Empty scans show incomplete coverage",
+    "Service failures hide previous results and show error",
+    "No browser JavaScript errors"
+  ]
+}

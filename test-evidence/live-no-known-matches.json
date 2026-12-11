@@ -1,0 +1,27 @@
+{
+  "package": "is-number@7.0.0",
+  "status": 200,
+  "report_version": "1.0",
+  "generated_at": "2026-12-10T08:22:10.997446+00:00",
+  "summary": {
+    "dependencies": 1,
+    "affected": 0,
+    "vulnerabilities": 0,
+    "unique_advisories": 0,
+    "skipped": 0,
+    "coverage": "complete"
+  },
+  "warnings": [],
+  "manifests": [
+    "package.json"
+  ],
+  "dependencies": [
+    {
+      "ecosystem": "npm",
+      "name": "is-number",
+      "version": "7.0.0",
+      "source": "package.json",
+      "vulnerabilities": []
+    }
+  ]
+}

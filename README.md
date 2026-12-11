@@ -6,6 +6,15 @@ The project is being developed incrementally, starting with the backend API, dat
 
 ## Current Status
 
+### Scan reporting improvements
+
+- Search by package or source and filter affected packages or packages with no known matches.
+- Download timestamped JSON and CSV reports with coverage warnings and unique advisory counts.
+- Explicit incomplete-result messaging when no exact versions can be checked.
+- Hardened manifest and upstream-response validation with positive and negative tests.
+
+See [TEST_RESULTS.md](TEST_RESULTS.md) for measured results, screenshots, live OSV evidence, sample uploads, and reproducible commands.
+
 ### Sprint 0 — Backend Foundation
 
 - FastAPI application with health endpoints.
@@ -14,16 +23,16 @@ The project is being developed incrementally, starting with the backend API, dat
 - SQLAlchemy models backed by PostgreSQL.
 - Alembic database migrations.
 - Automated API tests using pytest and an isolated SQLite test database.
+- Browser upload page for ZIP projects and supported dependency manifests.
+- One-shot vulnerability lookup for pinned PyPI and npm packages using OSV.
 
 ### Planned Work
 
-- Parse dependency manifests such as Python `requirements.txt` and npm package manifests.
-- Normalize package names, versions, and ecosystems.
-- Persist discovered dependencies against projects and scans.
-- Match dependencies against vulnerability data.
-- Store findings and produce scan reports.
+- Support more manifest types and version ranges.
+- Persist discovered dependencies, vulnerabilities, and scan reports.
+- Add a full source-code analysis workflow.
 
-**Note:** Scan endpoints currently manage scan records and their status. The dependency-analysis engine is not yet implemented.
+**Note:** The browser upload scan runs independently of the project and scan-record endpoints. Results are returned immediately and are not persisted.
 
 ## Technology Stack
 
@@ -78,10 +87,13 @@ docker compose logs --tail=100 api
 
 The API should be available at:
 
+- **Project upload and vulnerability scan:** http://localhost:8000/
 - **Swagger UI:** http://localhost:8000/docs
 - **OpenAPI schema:** http://localhost:8000/openapi.json
 - **Health check:** http://localhost:8000/health
 - **Versioned health check:** http://localhost:8000/api/v1/health
+
+On the home page, upload a project ZIP containing `requirements.txt`, `package-lock.json`, or `package.json`, or upload one of those files directly. The scan checks exact package versions against OSV. It does not save uploads or scan history; unpinned versions are skipped. The upload limit is 20 MB and vulnerability lookup requires internet access.
 
 ### 4. Database migrations
 
@@ -103,6 +115,7 @@ For a fresh database, this creates the schema from the migration history. For an
 |---|---|---|
 | GET | `/health` | Application health check |
 | GET | `/api/v1/health` | Versioned API health check |
+| POST | `/api/v1/analyze` | Upload a manifest or ZIP and return a timestamped vulnerability report |
 | POST | `/api/v1/projects` | Create a project |
 | GET | `/api/v1/projects` | List projects |
 | GET | `/api/v1/projects/{project_id}` | Retrieve a project |
@@ -141,7 +154,7 @@ sca-sentinel/
 │   │   ├── db/              # Database setup and session
 │   │   ├── models/          # SQLAlchemy models
 │   │   ├── schemas/         # Pydantic schemas
-│   │   ├── scanner/         # Future scanning components
+│   │   ├── scanner/         # Manifest parsing
 │   │   ├── services/        # Application services
 │   │   └── main.py          # FastAPI application
 │   ├── migrations/          # Alembic migrations

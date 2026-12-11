@@ -1,0 +1,35 @@
+{
+  "status": 200,
+  "report_version": "1.0",
+  "generated_at": "2026-12-10T08:21:44.936981+00:00",
+  "summary": {
+    "dependencies": 1,
+    "affected": 1,
+    "vulnerabilities": 2,
+    "unique_advisories": 2,
+    "skipped": 0,
+    "coverage": "complete"
+  },
+  "warnings": [],
+  "manifests": [
+    "package.json"
+  ],
+  "dependencies": [
+    {
+      "ecosystem": "npm",
+      "name": "lodash",
+      "version": "4.17.21",
+      "source": "package.json",
+      "vulnerabilities": [
+        {
+          "id": "GHSA-r5fr-rjxr-66jc",
+          "url": "https://osv.dev/vulnerability/GHSA-r5fr-rjxr-66jc"
+        },
+        {
+          "id": "GHSA-xxjr-mmjv-4gpg",
+          "url": "https://osv.dev/vulnerability/GHSA-xxjr-mmjv-4gpg"
+        }
+      ]
+    }
+  ]
+}

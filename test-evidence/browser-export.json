@@ -1,0 +1,39 @@
+{
+  "report_version": "1.0",
+  "generated_at": "2026-12-10T08:00:00+00:00",
+  "summary": {
+    "dependencies": 2,
+    "affected": 1,
+    "vulnerabilities": 1,
+    "unique_advisories": 1,
+    "skipped": 1,
+    "coverage": "partial"
+  },
+  "warnings": [
+    "1 entry skipped; only exact versions are checked."
+  ],
+  "manifests": [
+    "requirements.txt"
+  ],
+  "dependencies": [
+    {
+      "name": "example-risk",
+      "version": "1.0",
+      "ecosystem": "PyPI",
+      "source": "requirements.txt",
+      "vulnerabilities": [
+        {
+          "id": "TEST-1",
+          "url": "https://osv.dev/vulnerability/TEST-1"
+        }
+      ]
+    },
+    {
+      "name": "example-clear",
+      "version": "2.0",
+      "ecosystem": "PyPI",
+      "source": "=formula,<img src=x onerror=alert(1)>",
+      "vulnerabilities": []
+    }
+  ]
+}
